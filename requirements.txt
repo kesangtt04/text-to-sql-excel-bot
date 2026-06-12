@@ -1,0 +1,17 @@
+fastapi
+uvicorn
+python-dotenv
+python-multipart
+google-genai
+openai
+sqlparse
+pandas
+openpyxl
+rapidfuzz
+numpy
+scikit-learn
+unidecode
+python-jose[cryptography]
+passlib[bcrypt]
+bcrypt==4.0.1
+sentence-transformers

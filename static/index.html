@@ -1,0 +1,1041 @@
+{% extends "base.html" %}
+
+{% block title %}Text to SQL Bot{% endblock %}
+
+{% block sidebar_middle %}
+<div class="sidebar-scroll">
+
+      <!-- Selected table indicator -->
+      <div class="selected-table" id="selectedTableIndicator">
+        <div class="selected-table-header">
+          <span class="selected-table-label">Dang chon</span>
+          <button class="selected-table-clear" onclick="clearTableSelection()">Huy chon</button>
+        </div>
+        <div class="selected-table-name">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <path d="M3 9h18M3 15h18M9 3v18"/>
+          </svg>
+          <span id="selectedTableName">-</span>
+        </div>
+      </div>
+
+      <div class="sidebar-label">Bang du lieu</div>
+      <div class="table-list" id="tableList">
+        <div class="table-empty" id="tableEmpty">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <ellipse cx="12" cy="5" rx="9" ry="3"/>
+            <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
+            <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+          </svg>
+          <div>Chua co bang nao</div>
+        </div>
+      </div>
+    
+</div>
+{% endblock %}
+
+{% block sidebar_bottom %}
+
+      <div class="sidebar-mode">
+        <button id="mode-upload" class="active" onclick="showUploadPanel()">Upload</button>
+        <button id="mode-generate" onclick="setModeGenerate()">Generate SQL</button>
+      </div>
+      <div class="sidebar-actions">
+        <a class="btn btn-secondary" href="/teach">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+          </svg>
+          Day &amp; Test
+        </a>
+        <button class="btn btn-secondary" onclick="doLogout()" style="margin-top:8px;color:#64748b;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/>
+            <polyline points="16 17 21 12 16 7"/>
+            <line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          Dang xuat
+        </button>
+      </div>
+{% endblock %}
+
+{% block header_left %}
+
+        <span class="main-header-title">Tro chuyen</span>
+        <div class="table-badge" id="tableBadge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="2"/>
+            <path d="M3 9h18M3 15h18M9 3v18"/>
+          </svg>
+          <span id="tableBadgeName">-</span>
+        </div>
+        <div class="mode-indicator" id="modeIndicator">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="20 6 9 17 4 12"/>
+          </svg>
+          <span id="modeIndicatorText">Generate SQL</span>
+        </div>
+      
+{% endblock %}
+
+{% block header_right %}
+
+        <a class="btn-teach" href="/teach">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+          </svg>
+          Day &amp; Test
+        </a>
+{% endblock %}
+
+{% block content %}
+<div class="chat-area" id="chatArea">
+      <!-- Welcome state -->
+      <div class="welcome-center" id="welcomeCenter">
+        <div class="welcome-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+          </svg>
+        </div>
+        <h1 class="welcome-title">Chao ban!</h1>
+
+        <!-- Center input -->
+        <div class="center-input-card">
+          <div class="input-wrap">
+            <textarea
+              id="question-input"
+              placeholder="Nhap cau hoi... (VD: Doanh thu thang nay)"
+              rows="1"
+              oninput="autoGrow(this)"
+              onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendQuestion()}"
+            ></textarea>
+            <button class="send-btn" id="send-btn" onclick="sendQuestion()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="22" y1="2" x2="11" y2="13"/>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Upload panel -->
+      <div class="upload-panel" id="uploadPanel">
+        <div class="upload-card" id="uploadCard"
+          ondragover="event.preventDefault();this.classList.add('drag-over')"
+          ondragleave="this.classList.remove('drag-over')"
+          ondrop="handleFileDrop(event)">
+          <div class="upload-card-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+          <div class="upload-card-title">Tai len file Excel</div>
+          <div class="upload-card-sub">Kéo thả file hoac click de chon (.xlsx, .xls, .csv)</div>
+          <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" onchange="handleFileSelect(event)">
+          <button class="upload-btn" onclick="document.getElementById('fileInput').click()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            Chon file
+          </button>
+        </div>
+        <div class="upload-progress" id="uploadProgress">
+          <div class="upload-progress-bar">
+            <div class="upload-progress-fill" id="uploadProgressFill"></div>
+          </div>
+          <div class="upload-progress-text" id="uploadProgressText">Dang tai...</div>
+        </div>
+        <div class="upload-result" id="uploadResult"></div>
+      </div>
+
+      <!-- Messages -->
+      <div class="messages-container" id="messagesContainer"></div>
+
+      <!-- Input area (shown after first message) -->
+    <div class="input-area" id="inputAreaBottom" style="display:none;">
+      <div class="input-wrap">
+        <textarea
+          id="question-input-bottom"
+          placeholder="Nhap cau hoi... (VD: Doanh thu thang nay)"
+          rows="1"
+          oninput="autoGrowBottom(this)"
+          onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendQuestionBottom()}"
+        ></textarea>
+        <button class="send-btn" id="send-btn-bottom" onclick="sendQuestionBottom()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="22" y1="2" x2="11" y2="13"/>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ─── State ───────────────────────────────────────────────────────────────
+let mode = 'chat'; // 'chat' | 'upload'
+let history = [];
+let selectedTable = '';
+let tables = [];
+const messagesEl = document.getElementById('messagesContainer');
+const welcomeEl = document.getElementById('welcomeCenter');
+const inputAreaBottom = document.getElementById('inputAreaBottom');
+const inputEl = document.getElementById('question-input');
+const inputBottomEl = document.getElementById('question-input-bottom');
+const sendBtn = document.getElementById('send-btn');
+const sendBtnBottom = document.getElementById('send-btn-bottom');
+const tableListEl = document.getElementById('tableList');
+const tableEmptyEl = document.getElementById('tableEmpty');
+const selectedTableIndicator = document.getElementById('selectedTableIndicator');
+const selectedTableNameEl = document.getElementById('selectedTableName');
+const tableBadge = document.getElementById('tableBadge');
+const tableBadgeName = document.getElementById('tableBadgeName');
+const uploadPanel = document.getElementById('uploadPanel');
+const uploadCard = document.getElementById('uploadCard');
+const modeIndicator = document.getElementById('modeIndicator');
+const modeIndicatorText = document.getElementById('modeIndicatorText');
+const uploadProgress = document.getElementById('uploadProgress');
+const uploadProgressFill = document.getElementById('uploadProgressFill');
+const uploadProgressText = document.getElementById('uploadProgressText');
+const uploadResult = document.getElementById('uploadResult');
+const fileInput = document.getElementById('fileInput');
+
+// ─── Mode ────────────────────────────────────────────────────────────────
+function setMode(m) {
+  document.getElementById('mode-upload').classList.toggle('active', m === 'upload');
+  document.getElementById('mode-generate').classList.toggle('active', m === 'generate');
+}
+
+function showUploadPanel() {
+  mode = 'upload';
+  setMode('upload');
+  welcomeEl.style.display = 'none';
+  inputAreaBottom.style.display = 'none';
+  uploadPanel.classList.add('visible');
+  messagesEl.style.display = 'none';
+  modeIndicator.classList.remove('visible');
+}
+
+function setModeGenerate() {
+  mode = 'chat';
+  setMode('generate');
+  uploadPanel.classList.remove('visible');
+  messagesEl.style.display = '';
+  modeIndicator.classList.add('visible');
+  modeIndicatorText.textContent = 'Generate SQL';
+  if (welcomeEl.style.display === 'none' && messagesEl.children.length === 0) {
+    welcomeEl.style.display = 'flex';
+  }
+}
+
+// ─── Table selection ─────────────────────────────────────────────────────
+function selectTable(tableName) {
+  selectedTable = tableName;
+
+  // Update table list
+  document.querySelectorAll('.table-item').forEach(item => {
+    item.classList.toggle('active', item.dataset.table === tableName);
+  });
+
+  // Update sidebar indicator
+  if (tableName) {
+    selectedTableNameEl.textContent = tableName;
+    selectedTableIndicator.classList.add('visible');
+
+    // Update header badge
+    tableBadgeName.textContent = tableName;
+    tableBadge.classList.add('visible');
+  } else {
+    selectedTableIndicator.classList.remove('visible');
+    tableBadge.classList.remove('visible');
+  }
+}
+
+function clearTableSelection() {
+  selectTable('');
+}
+
+// ─── Render table list ───────────────────────────────────────────────────
+function renderTables() {
+  // Remove existing table items (not empty state)
+  document.querySelectorAll('.table-item').forEach(el => el.remove());
+
+  if (tables.length === 0) {
+    tableEmptyEl.style.display = 'block';
+    return;
+  }
+
+  tableEmptyEl.style.display = 'none';
+
+  tables.forEach(t => {
+    const item = document.createElement('div');
+    item.className = 'table-item';
+    item.dataset.table = t.table_name;
+    item.innerHTML = `
+      <div class="table-item-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="18" height="18" rx="2"/>
+          <path d="M3 9h18M3 15h18M9 3v18"/>
+        </svg>
+      </div>
+      <div class="table-item-info">
+        <div class="table-item-name">${escHtml(t.table_name)}</div>
+        <div class="table-item-rows">${t.num_rows || 0} dong</div>
+      </div>
+      <button class="table-delete-btn" title="Xoa bang" onclick="event.stopPropagation(); deleteTable('${escAttr(t.table_name)}')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="3 6 5 6 21 6"/>
+          <path d="M19 6l-1 14H6L5 6"/>
+          <path d="M10 11v6M14 11v6"/>
+          <path d="M9 6V4h6v2"/>
+        </svg>
+      </button>
+    `;
+    item.onclick = () => selectTable(t.table_name);
+    tableListEl.appendChild(item);
+  });
+}
+
+// ─── Delete table ─────────────────────────────────────────────────────────
+async function deleteTable(name) {
+  if (!confirm(`Xoa bang "${name}" va tat ca du lieu lien quan?`)) return;
+  try {
+    const res = await fetch(`/tables/${encodeURIComponent(name)}`, { 
+      method: 'DELETE',
+      headers: { ...(_authToken ? { 'Authorization': 'Bearer ' + _authToken } : {}) }
+    });
+    const data = await res.json();
+    if (data.success) {
+      tables = tables.filter(t => t.table_name !== name);
+      renderTables();
+      if (selectedTable === name) selectedTable = tables[0]?.table_name || '';
+    } else {
+      alert('Loi: ' + (data.message || 'Khong the xoa'));
+    }
+  } catch (e) {
+    alert('Loi ket noi: ' + e.message);
+  }
+}
+
+// ─── Load tables ────────────────────────────────────────────────────────
+async function loadTables() {
+  try {
+    const res = await fetch('/api/tables', {
+      headers: { ...(_authToken ? { 'Authorization': 'Bearer ' + _authToken } : {}) }
+    });
+    const data = await res.json();
+    if (data.tables) {
+      tables = data.tables;
+      renderTables();
+      // Auto-select first table if none selected yet
+      if (!selectedTable && tables.length > 0) {
+        selectTable(tables[0].table_name);
+      }
+    }
+  } catch (e) {
+    console.log('Could not load tables');
+  }
+}
+
+// ─── Send ────────────────────────────────────────────────────────────────
+async function sendQuestion() {
+  const q = inputEl.value.trim();
+  if (!q || sendBtn.disabled) return;
+  doSend(q, inputEl);
+}
+
+async function sendQuestionBottom() {
+  const q = inputBottomEl.value.trim();
+  if (!q || sendBtnBottom.disabled) return;
+  doSend(q, inputBottomEl);
+}
+
+async function doSend(q, inputElement) {
+  addUserMsg(q);
+  showChatState();
+  inputElement.value = '';
+  inputElement.style.height = 'auto';
+  setLoading(true);
+
+  try {
+    const res = await fetch('/ask', {
+      method: 'POST',
+      headers: { 
+        'Content-Type': 'application/json',
+        ...(_authToken ? { 'Authorization': 'Bearer ' + _authToken } : {})
+      },
+      body: JSON.stringify({ question: q, table: selectedTable, debug: true }),
+    });
+    const data = await res.json();
+    addAssistantMsg(q, data);
+  } catch (e) {
+    addErrorMsg(q, e.message);
+  } finally {
+    setLoading(false);
+  }
+}
+
+function showChatState() {
+  welcomeEl.style.display = 'none';
+  uploadPanel.classList.remove('visible');
+  messagesEl.style.display = '';
+  inputAreaBottom.style.display = 'block';
+  if (mode !== 'generate') setModeGenerate();
+}
+
+// ─── UI builders ─────────────────────────────────────────────────────────
+function addUserMsg(q) {
+  history.push({ role: 'user', text: q });
+  const el = document.createElement('div');
+  el.className = 'msg user';
+  el.innerHTML = `
+    <div class="msg-avatar">U</div>
+    <div class="msg-content">
+      <div class="msg-bubble">${escHtml(q)}</div>
+    </div>`;
+  messagesEl.appendChild(el);
+  scrollToBottom();
+}
+
+function addAssistantMsg(question, data) {
+  const el = document.createElement('div');
+  el.className = 'msg assistant';
+
+  let body = '';
+
+  if (!data.success && !data.sql) {
+    body += `<div class="sorry-block">
+      <strong>Xin loi, chung toi khong biet cau nay</strong>
+      Cau hoi nay chua duoc day hoac khong tuong tu voi bat ky cau nao da day.
+      Vui long sang trang <strong>Day &amp; Test</strong> de them cau hoi nay vao he thong.
+    </div>`;
+  } else if (!data.success) {
+    body += `<div class="error-block">${escHtml(data.error || data.message || 'Loi khong xac dinh')}</div>`;
+  } else {
+    const sourceLabel = data.source_label || (data.source === 'rag'
+      ? 'RAG'
+      : (data.source === 'taught_qa' ? 'Taught Q&A' : 'LLM'));
+    const sourceColor = data.source === 'taught_qa'
+      ? '#16a34a'
+      : (data.source === 'rag' ? '' : '#f59e0b');
+    const srcBadge = `<span class="source-badge"${sourceColor ? ` style="background:${sourceColor}"` : ''}>${escHtml(sourceLabel)}</span>`;
+
+    const sqlDetailsHtml = `<details class="sql-block sql-details">
+      <summary class="sql-block-header">
+        <span>Xem SQL</span>
+        <span class="sql-header-right">
+          ${srcBadge}
+          <button class="copy-btn" data-sql="${escAttr(data.sql || '')}" onclick="event.preventDefault(); event.stopPropagation(); copySql(this)">Copy</button>
+        </span>
+      </summary>
+      <pre>${escHtml(data.sql || '')}</pre>
+    </details>`;
+
+    if (data.results && data.results.row_count > 0) {
+      const cols = data.results.columns || [];
+      const rows = data.results.rows || [];
+      let table = `<div class="results-table-wrap"><table class="results-table"><thead><tr>`;
+      cols.forEach(c => { table += `<th>${escHtml(String(c))}</th>`; });
+      table += `</tr></thead><tbody>`;
+      rows.forEach(row => {
+        table += '<tr>';
+        if (Array.isArray(row)) {
+          row.forEach(cell => {
+            table += `<td>${cell === null ? '<em style="color:var(--text-muted)">NULL</em>' : escHtml(String(cell))}</td>`;
+          });
+        } else {
+          cols.forEach(col => {
+            const val = row[col];
+            table += `<td>${val === null || val === undefined ? '<em style="color:var(--text-muted)">NULL</em>' : escHtml(String(val))}</td>`;
+          });
+        }
+        table += '</tr>';
+      });
+      table += '</tbody></table></div>';
+
+      body += `<div class="results-block">
+        <div class="results-block-header">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
+          Ket qua — ${data.results.row_count} dong
+        </div>
+        ${table}
+      </div>`;
+
+      const chartHtml = buildResultChart(question, cols, rows);
+      if (chartHtml) {
+        body += chartHtml;
+      }
+    } else if (data.results && data.results.row_count === 0) {
+      body += `<div class="results-block">
+        <div class="results-block-header">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
+          Ket qua — 0 dong
+        </div>
+        <div style="padding:12px;color:var(--text-muted);font-size:13px">Khong co du lieu tra ve.</div>
+      </div>`;
+    }
+    body += sqlDetailsHtml;
+  }
+
+  if (data.debug) {
+    body += renderDebugPanel(data.debug);
+  }
+
+  el.innerHTML = `
+    <div class="msg-avatar">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <ellipse cx="12" cy="5" rx="9" ry="3"/>
+        <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
+      </svg>
+    </div>
+    <div class="msg-content">
+      <div class="msg-bubble">${body}</div>
+    </div>`;
+
+  messagesEl.appendChild(el);
+  history.push({ role: 'assistant', data });
+  scrollToBottom();
+}
+
+function renderDebugPanel(debug) {
+  const summary = debug.prompt_context_summary || {};
+  const qa = debug.top_similar_qa || [];
+  const validations = debug.validation_steps || [];
+  return `<details class="debug-panel">
+    <summary>Debug RAG / SQL lifecycle</summary>
+    <div class="debug-grid">
+      <div><strong>Cached analysis</strong><br>${debug.used_cached_analysis ? 'yes' : 'no'}</div>
+      <div><strong>Table profile</strong><br>${escHtml(debug.table_profile_path || '-')}</div>
+      <div><strong>Prompt</strong><br>profile=${summary.has_table_profile ? 'yes' : 'no'}, entities=${summary.has_entity_matches ? 'yes' : 'no'}, top5=${summary.has_top_5_qa ? 'yes' : 'no'}</div>
+    </div>
+    <div class="debug-section">
+      <strong>Entity matches</strong>
+      <pre>${escHtml(JSON.stringify(debug.entity_matches || [], null, 2))}</pre>
+    </div>
+    <div class="debug-section">
+      <strong>Top similar Q&A</strong>
+      <pre>${escHtml(JSON.stringify(qa.map(c => ({
+        qa_id: c.qa_id,
+        question: c.question,
+        final_score: c.final_score,
+        score_breakdown: c.score_breakdown,
+        metadata: c.metadata
+      })), null, 2))}</pre>
+    </div>
+    <div class="debug-section">
+      <strong>Validation steps</strong>
+      <pre>${escHtml(JSON.stringify(validations, null, 2))}</pre>
+    </div>
+  </details>`;
+}
+
+function buildResultChart(question, cols, rows) {
+  return buildLineChart(question, cols, rows) || buildHorizontalBarChart(question, cols, rows);
+}
+
+function normalizeChartKey(value) {
+  return String(value || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[_-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function getChartCell(row, cols, idx) {
+  return Array.isArray(row) ? row[idx] : row[cols[idx]];
+}
+
+function parseChartNumber(value) {
+  if (value === null || value === undefined || value === '') return NaN;
+  if (typeof value === 'number') return Number.isFinite(value) ? value : NaN;
+  let text = String(value).trim().replace(/\s/g, '').replace(/[^\d,.\-]/g, '');
+  if (!text || text === '-' || text === ',' || text === '.') return NaN;
+  const hasComma = text.includes(',');
+  const hasDot = text.includes('.');
+  if (hasComma && hasDot) {
+    text = text.replace(/,/g, '');
+  } else if (hasComma) {
+    const parts = text.split(',');
+    const last = parts[parts.length - 1];
+    text = last.length <= 2 ? parts.slice(0, -1).join('') + '.' + last : parts.join('');
+  } else if (hasDot) {
+    const parts = text.split('.');
+    const last = parts[parts.length - 1];
+    if (parts.length > 2 || last.length === 3) text = parts.join('');
+  }
+  const number = Number(text);
+  return Number.isFinite(number) ? number : NaN;
+}
+
+function parseChartTime(value) {
+  if (value === null || value === undefined || value === '') return NaN;
+  if (value instanceof Date) return value.getTime();
+  const raw = String(value).trim();
+  let match = raw.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (match) return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])).getTime();
+  match = raw.match(/^(\d{4})[-/](\d{1,2})$/);
+  if (match) return new Date(Number(match[1]), Number(match[2]) - 1, 1).getTime();
+  match = raw.match(/^(\d{1,2})[-/](\d{4})$/);
+  if (match) return new Date(Number(match[2]), Number(match[1]) - 1, 1).getTime();
+  match = raw.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+  if (match) return new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1])).getTime();
+  match = raw.match(/^(\d{4})$/);
+  if (match) return new Date(Number(match[1]), 0, 1).getTime();
+  const parsed = Date.parse(raw);
+  return Number.isFinite(parsed) ? parsed : NaN;
+}
+
+function shortChartLabel(value, maxLen = 12) {
+  const text = String(value ?? '');
+  return text.length > maxLen ? text.slice(0, maxLen - 1) + '...' : text;
+}
+
+function buildLineChart(question, cols, rows) {
+  try {
+    const q = normalizeChartKey(question);
+    const isRanking = /top\s*\d|dau|cao nhat|thap nhat|giam dan|tang dan|sap xep|xep hang|nhieu nhat|it nhat/.test(q);
+    if (isRanking || !Array.isArray(cols) || !Array.isArray(rows) || cols.length < 2 || rows.length < 2) return '';
+
+    const wantsTrend = /qua cac thang|qua thang|theo thang|tung thang|hang thang|theo ngay|qua ngay|tung ngay|theo nam|qua nam|xu huong|trend|monthly|daily|yearly/.test(q);
+
+    const timeCandidate = cols
+      .map((col, idx) => {
+        const key = normalizeChartKey(col);
+        const values = rows.map(row => getChartCell(row, cols, idx));
+        const parsedCount = values.map(parseChartTime).filter(Number.isFinite).length;
+        let score = 0;
+        if (/(^| )(thang|month|ngay|date|day|nam|year|time|period|ky)( |$)/.test(key)) score += 120;
+        if (/created|updated|order date|invoice date|ngay tao|ngay dat/.test(key)) score += 70;
+        score += parsedCount * 12;
+        return { idx, score, parsedCount };
+      })
+      .filter(c => c.parsedCount >= Math.max(2, Math.ceil(rows.length * 0.6)))
+      .sort((a, b) => b.score - a.score)[0];
+
+    if (!timeCandidate || (!wantsTrend && timeCandidate.score < 140)) return '';
+    const timeIdx = timeCandidate.idx;
+
+    const valueCandidate = cols
+      .map((col, idx) => {
+        if (idx === timeIdx) return null;
+        const key = normalizeChartKey(col);
+        const compact = key.replace(/\s/g, '');
+        const values = rows.map(row => parseChartNumber(getChartCell(row, cols, idx))).filter(Number.isFinite);
+        let score = 0;
+        if (/so don|don hang|orders|count|so luong|quantity|qty|sl/.test(key) || /sodon|donhang/.test(compact)) score += 120;
+        if (/doanh thu|revenue|tong tien|thanh tien|total|amount|value|sales/.test(key) || /doanhthu|thanhtien/.test(compact)) score += 100;
+        if (/sum|tong|avg|trung binh/.test(key)) score += 35;
+        if (/id|code|ma/.test(key)) score -= 45;
+        score += values.length * 8;
+        return { idx, values, score };
+      })
+      .filter(Boolean)
+      .filter(c => c.values.length >= Math.max(2, Math.ceil(rows.length * 0.6)))
+      .sort((a, b) => b.score - a.score)[0];
+
+    if (!valueCandidate) return '';
+    const valueIdx = valueCandidate.idx;
+
+    let points = rows
+      .map((row, idx) => {
+        const label = getChartCell(row, cols, timeIdx);
+        const value = parseChartNumber(getChartCell(row, cols, valueIdx));
+        const time = parseChartTime(label);
+        return { label, value, time, index: idx };
+      })
+      .filter(point => point.label !== null && point.label !== undefined && Number.isFinite(point.value));
+
+    if (points.length < 2) return '';
+    const allHaveTime = points.every(point => Number.isFinite(point.time));
+    if (allHaveTime) points = points.slice().sort((a, b) => a.time - b.time);
+
+    const values = points.map(point => point.value);
+    let minVal = Math.min(...values);
+    let maxVal = Math.max(...values);
+    if (minVal > 0) minVal = 0;
+    if (maxVal === minVal) maxVal = minVal + 1;
+    const pad = (maxVal - minVal) * 0.08;
+    maxVal += pad;
+    if (minVal < 0) minVal -= pad;
+
+    const width = 720;
+    const height = 260;
+    const left = 58;
+    const right = 22;
+    const top = 24;
+    const bottom = 48;
+    const plotW = width - left - right;
+    const plotH = height - top - bottom;
+    const xFor = (idx) => left + (points.length === 1 ? plotW / 2 : (idx / (points.length - 1)) * plotW);
+    const yFor = (value) => top + ((maxVal - value) / (maxVal - minVal)) * plotH;
+    const formatValue = (value) => Number.isFinite(value) ? value.toLocaleString('vi-VN') : '-';
+    const path = points.map((point, idx) => `${idx === 0 ? 'M' : 'L'} ${xFor(idx).toFixed(1)} ${yFor(point.value).toFixed(1)}`).join(' ');
+    const tickCount = 4;
+    const labelStep = Math.max(1, Math.ceil(points.length / 6));
+
+    let grid = '';
+    for (let i = 0; i <= tickCount; i++) {
+      const value = minVal + ((maxVal - minVal) * i / tickCount);
+      const y = yFor(value);
+      grid += `<line class="chart-line-grid" x1="${left}" y1="${y.toFixed(1)}" x2="${width - right}" y2="${y.toFixed(1)}"></line>
+        <text class="chart-line-y-label" x="${left - 8}" y="${(y + 4).toFixed(1)}">${escHtml(formatValue(Math.round(value)))}</text>`;
+    }
+
+    let pointSvg = '';
+    let xLabels = '';
+    points.forEach((point, idx) => {
+      const x = xFor(idx);
+      const y = yFor(point.value);
+      pointSvg += `<g>
+        <circle class="chart-line-dot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5"></circle>
+        <title>${escHtml(String(point.label))}: ${escHtml(formatValue(point.value))}</title>
+        ${points.length <= 8 ? `<text class="chart-line-value" x="${x.toFixed(1)}" y="${(y - 10).toFixed(1)}">${escHtml(formatValue(point.value))}</text>` : ''}
+      </g>`;
+      if (idx === 0 || idx === points.length - 1 || idx % labelStep === 0) {
+        xLabels += `<text class="chart-line-x-label" x="${x.toFixed(1)}" y="${height - 18}">${escHtml(shortChartLabel(point.label))}</text>`;
+      }
+    });
+
+    return `<div class="chart-block">
+      <div class="results-block-header">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 7-9"/><path d="M3 3v18h18"/></svg>
+        Xu huong theo ${escHtml(String(cols[timeIdx] ?? 'thoi gian'))}
+      </div>
+      <div class="chart-line-wrap">
+        <div class="chart-line-meta">${escHtml(String(cols[valueIdx] ?? 'Gia tri'))}</div>
+        <svg class="chart-line-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Line chart">
+          ${grid}
+          <line class="chart-line-axis" x1="${left}" y1="${height - bottom}" x2="${width - right}" y2="${height - bottom}"></line>
+          <line class="chart-line-axis" x1="${left}" y1="${top}" x2="${left}" y2="${height - bottom}"></line>
+          <path class="chart-line-area" d="${path} L ${xFor(points.length - 1).toFixed(1)} ${height - bottom} L ${xFor(0).toFixed(1)} ${height - bottom} Z"></path>
+          <path class="chart-line-path" d="${path}"></path>
+          ${pointSvg}
+          ${xLabels}
+        </svg>
+      </div>
+    </div>`;
+  } catch (e) {
+    console.warn('line chart build failed', e);
+    return '';
+  }
+}
+
+function buildHorizontalBarChart(question, cols, rows) {
+  try {
+    const q = (question || '').toLowerCase();
+    const isRanking = /top\s*\d|đầu|cao nhất|thấp nhất|giảm dần|tăng dần|sắp xếp|xếp hạng|xep hang|nhiều nhất|ít nhất/.test(q);
+    if (!isRanking || !Array.isArray(cols) || !Array.isArray(rows) || cols.length < 2 || rows.length === 0) return '';
+
+    const normalizeKey = (value) => String(value || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[_-]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    const getCell = (row, idx) => Array.isArray(row) ? row[idx] : row[cols[idx]];
+
+    const parseNumber = (value) => {
+      if (value === null || value === undefined || value === '') return NaN;
+      if (typeof value === 'number') return Number.isFinite(value) ? value : NaN;
+      let text = String(value).trim().replace(/\s/g, '').replace(/[^\d,.\-]/g, '');
+      if (!text || text === '-' || text === ',' || text === '.') return NaN;
+      const hasComma = text.includes(',');
+      const hasDot = text.includes('.');
+      if (hasComma && hasDot) {
+        text = text.replace(/,/g, '');
+      } else if (hasComma) {
+        const parts = text.split(',');
+        const last = parts[parts.length - 1];
+        text = last.length <= 2 ? parts.slice(0, -1).join('') + '.' + last : parts.join('');
+      } else if (hasDot) {
+        const parts = text.split('.');
+        const last = parts[parts.length - 1];
+        if (parts.length > 2 || last.length === 3) text = parts.join('');
+      }
+      const number = Number(text);
+      return Number.isFinite(number) ? number : NaN;
+    };
+
+    const valueCandidate = cols
+      .map((col, idx) => {
+        const key = normalizeKey(col);
+        const compact = key.replace(/\s/g, '');
+        const values = rows.map(row => parseNumber(getCell(row, idx))).filter(Number.isFinite);
+        let score = 0;
+        if (/doanh thu|revenue|tong tien|thanh tien|total|amount|value|sales/.test(key) || /doanhthu|thanhtien/.test(compact)) score += 100;
+        if (/sum|tong|count|so luong|quantity|qty|sl/.test(key)) score += 40;
+        if (/id|code|ma|sale id|customer id/.test(key)) score -= 35;
+        score += values.length * 5;
+        score += Math.min(Math.max(...values.map(v => Math.abs(v)), 0) / 1000000, 20);
+        return { idx, values, score };
+      })
+      .filter(c => c.values.length >= Math.max(2, Math.ceil(rows.length * 0.6)) && Math.max(...c.values.map(v => Math.abs(v)), 0) > 0)
+      .sort((a, b) => b.score - a.score)[0];
+
+    if (!valueCandidate) return '';
+    const valueIdx = valueCandidate.idx;
+
+    const labelCandidate = cols
+      .map((col, idx) => {
+        if (idx === valueIdx) return null;
+        const key = normalizeKey(col);
+        let score = 0;
+        if (/name|ten/.test(key)) score += 150;
+        if (/sale|nhan vien|nv|khach|customer|cong ty|company/.test(key)) score += 80;
+        if (/brand|product|san pham|category|danh muc|label|group|nhom/.test(key)) score += 60;
+        if (/id|code|ma/.test(key)) score -= 20;
+        const filled = rows.filter(row => {
+          const value = getCell(row, idx);
+          return value !== null && value !== undefined && String(value).trim() !== '';
+        }).length;
+        const numericValues = rows.map(row => parseNumber(getCell(row, idx))).filter(Number.isFinite).length;
+        if (numericValues === rows.length && !/id|code|ma|sale/.test(key)) score -= 50;
+        score += filled * 3;
+        return { idx, score };
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.score - a.score)[0];
+
+    if (!labelCandidate) return '';
+    const labelIdx = labelCandidate.idx;
+
+    const values = rows.map(row => parseNumber(getCell(row, valueIdx))).map(v => Number.isFinite(v) ? v : 0);
+    const maxVal = Math.max(...values, 0);
+    if (maxVal <= 0) return '';
+
+    const palette = ['#2563eb', '#16a34a', '#d97706', '#dc2626', '#9333ea', '#0891b2', '#db2777', '#0d9488'];
+
+    let chart = `<div class="chart-block">
+      <div class="results-block-header">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+        So sanh theo ${escHtml(String(cols[labelIdx] ?? ''))}
+      </div>
+      <div class="chart-horizontal">`;
+
+    rows.forEach((row, i) => {
+      const label = getCell(row, labelIdx);
+      const val = values[i];
+      const pct = maxVal > 0 ? Math.max((val / maxVal) * 100, 2) : 0;
+      const color = palette[i % palette.length];
+      chart += `<div class="chart-row">
+        <div class="chart-label">${escHtml(String(label ?? ''))}</div>
+        <div class="chart-bar-wrap">
+          <div class="chart-bar" style="width:${pct.toFixed(1)}%;background:${color};"></div>
+          <span class="chart-value">${Number.isFinite(val) ? val.toLocaleString('vi-VN') : '-'}</span>
+        </div>
+      </div>`;
+    });
+
+    chart += `</div></div>`;
+    return chart;
+  } catch (e) {
+    console.warn('chart build failed', e);
+    return '';
+  }
+}
+
+function addErrorMsg(question, errMsg) {
+  const el = document.createElement('div');
+  el.className = 'msg assistant';
+  el.innerHTML = `
+    <div class="msg-avatar">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <ellipse cx="12" cy="5" rx="9" ry="3"/>
+        <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
+      </svg>
+    </div>
+    <div class="msg-content">
+      <div class="msg-bubble">
+        <div class="error-block">Loi: ${escHtml(errMsg)}</div>
+      </div>
+    </div>`;
+  messagesEl.appendChild(el);
+  scrollToBottom();
+}
+
+function addThinking() {
+  const el = document.createElement('div');
+  el.className = 'msg assistant';
+  el.id = 'thinking-msg';
+  el.innerHTML = `
+    <div class="msg-avatar">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <ellipse cx="12" cy="5" rx="9" ry="3"/>
+        <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
+      </svg>
+    </div>
+    <div class="msg-content">
+      <div class="msg-bubble">
+        <div class="thinking-block">
+          <div class="thinking-dots"><span></span><span></span><span></span></div>
+          Dang xu ly...
+        </div>
+      </div>
+    </div>`;
+  messagesEl.appendChild(el);
+  scrollToBottom();
+}
+
+function removeThinking() {
+  const el = document.getElementById('thinking-msg');
+  if (el) el.remove();
+}
+
+// ─── Helpers ─────────────────────────────────────────────────────────────
+function setLoading(loading) {
+  sendBtn.disabled = loading;
+  sendBtnBottom.disabled = loading;
+  inputEl.disabled = loading;
+  inputBottomEl.disabled = loading;
+  if (loading) {
+    addThinking();
+  } else {
+    removeThinking();
+  }
+}
+
+function autoGrow(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+function autoGrowBottom(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+function scrollToBottom() {
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function escHtml(s) {
+  if (s == null) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function escAttr(s) {
+  if (s == null) return '';
+  return String(s).replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+function copySql(btn) {
+  const sql = btn.getAttribute('data-sql');
+  if (!sql) return;
+  navigator.clipboard.writeText(sql).then(() => {
+    btn.textContent = 'Da copy!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+  }).catch(() => {
+    btn.textContent = 'Loi';
+    setTimeout(() => { btn.textContent = 'Copy'; }, 2000);
+  });
+}
+
+function ask(q) {
+  inputEl.value = q;
+  inputEl.focus();
+  sendQuestion();
+}
+
+// ─── File Upload ───────────────────────────────────────────────────────
+function handleFileSelect(event) {
+  const file = event.target.files[0];
+  if (file) uploadFile(file);
+}
+
+function handleFileDrop(event) {
+  event.preventDefault();
+  uploadCard.classList.remove('drag-over');
+  const file = event.dataTransfer.files[0];
+  if (file) uploadFile(file);
+}
+
+async function uploadFile(file) {
+  const validTypes = ['.xlsx', '.xls', '.csv'];
+  const ext = '.' + file.name.split('.').pop().toLowerCase();
+  if (!validTypes.includes(ext)) {
+    showUploadResult('error', 'Chi chap nhan file .xlsx, .xls, hoac .csv');
+    return;
+  }
+
+  showUploadResult('loading', 'Dang tai file...');
+  uploadProgress.classList.add('visible');
+  uploadProgressFill.style.width = '10%';
+  uploadProgressText.textContent = 'Dang tai len server...';
+
+  const formData = new FormData();
+  formData.append('file', file);
+
+  try {
+    uploadProgressFill.style.width = '40%';
+    uploadProgressText.textContent = 'Dang xu ly Excel...';
+
+    const res = await fetch('/upload-excel', {
+      method: 'POST',
+      headers: { ...(_authToken ? { 'Authorization': 'Bearer ' + _authToken } : {}) },
+      body: formData,
+    });
+
+    // Check response status
+    if (!res.ok) {
+      let errorMsg = `Loi ${res.status}: ${res.statusText}`;
+      try {
+        const errorData = await res.json();
+        errorMsg = errorData.detail || errorData.message || errorMsg;
+      } catch {}
+      uploadProgress.classList.remove('visible');
+      showUploadResult('error', errorMsg);
+      console.error('Upload failed:', res.status, errorMsg);
+      return;
+    }
+
+    const data = await res.json();
+
+    if (data.success) {
+      uploadProgressFill.style.width = '100%';
+      uploadProgressText.textContent = 'Hoan tat!';
+      showUploadResult('success', `Da tai thanh cong "${data.table_name || file.name}". Dang phan tich...`);
+      // Reload tables list
+      setTimeout(() => {
+        loadTables();
+        uploadProgress.classList.remove('visible');
+        uploadResult.classList.remove('visible');
+        // Switch to chat mode
+        setModeGenerate();
+      }, 1500);
+    } else {
+      uploadProgress.classList.remove('visible');
+      showUploadResult('error', data.error || 'Loi khi tai file');
+    }
+  } catch (e) {
+    uploadProgress.classList.remove('visible');
+    showUploadResult('error', 'Loi ket noi: ' + e.message);
+  }
+}
+
+function showUploadResult(type, message) {
+  uploadResult.className = 'upload-result ' + type;
+  uploadResult.textContent = message;
+}
+
+// ─── Init ───────────────────────────────────────────────────────────────
+function onAppReady() {
+  loadTables();
+  inputEl.focus();
+}
+if (document.getElementById('appContent').style.display !== 'none') {
+  onAppReady();
+}
+</script>
+{% endblock %}

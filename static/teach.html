@@ -1,0 +1,612 @@
+{% extends "base.html" %}
+
+{% block title %}Day & Test - Text to SQL{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="/static/teach.css">
+{% endblock %}
+
+{% block sidebar_middle %}
+<div class="sidebar-nav">
+
+      <a class="nav-item" href="/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        </svg>
+        Hoi &amp; Tra loi
+      </a>
+      <a class="nav-item active" href="/teach">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+        </svg>
+        Day &amp; Test
+      </a>
+
+      <div style="margin-top: auto; padding-top: 16px;">
+        <div class="sidebar-stat">
+          <div class="sidebar-stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+          </div>
+          <div>
+            <div class="sidebar-stat-value" id="sidebar-total">0</div>
+            <div class="sidebar-stat-label">Cau hoi da day</div>
+          </div>
+        </div>
+      </div>
+    
+</div>
+{% endblock %}
+
+{% block sidebar_bottom %}
+
+      <a class="btn btn-secondary" style="width: 100%; justify-content: center;" href="/">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        </svg>
+        Tro ve trang chinh
+      </a>
+{% endblock %}
+
+{% block header_left %}
+
+        <span class="main-header-title" id="pageTitle">Danh sach cau hoi</span>
+      
+{% endblock %}
+
+{% block header_right %}
+
+        <button class="btn btn-primary" onclick="openAdd()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+          Them cau hoi
+        </button>
+{% endblock %}
+
+{% block content %}
+<div class="content">
+      <!-- Tab: List -->
+      <div class="page active" id="page-list">
+        <div id="msg-area"></div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon blue">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+              </svg>
+            </div>
+            <div class="stat-info">
+              <div class="stat-value" id="s-total">0</div>
+              <div class="stat-label">Tong cau hoi</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon green">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                <polyline points="22 4 12 14.01 9 11.01"/>
+              </svg>
+            </div>
+            <div class="stat-info">
+              <div class="stat-value" id="s-verified">0</div>
+              <div class="stat-label">Da xac nhan</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon orange">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+              </svg>
+            </div>
+            <div class="stat-info">
+              <div class="stat-value" id="s-rating">0.00</div>
+              <div class="stat-label">Diem trung binh</div>
+            </div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon purple">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+              </svg>
+            </div>
+            <div class="stat-info">
+              <div class="stat-value" id="s-usage">0</div>
+              <div class="stat-label">Lan su dung</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Test Retrieval ── -->
+        <div class="card" style="margin-bottom: 20px">
+          <div class="card-header">
+            <h2>Test Retrieval — Tim top 5 cau hoi tuong tu</h2>
+          </div>
+          <div class="card-body">
+            <div style="display: flex; gap: 8px; margin-bottom: 16px">
+              <input class="form-control" id="test-q" placeholder="Nhap cau hoi de tim cau hoi tuong tu..." onkeydown="if(event.key==='Enter')runTest()" style="flex: 1">
+              <button class="btn btn-primary" id="btn-test" onclick="runTest()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+                  <polygon points="5 3 19 12 5 21 5 3"/>
+                </svg>
+                Tim top 5
+              </button>
+            </div>
+            <div id="test-results"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Cau hoi (<span id="qa-count">0</span>)</h2>
+            <div class="search-input-wrap">
+              <span class="si">🔍</span>
+              <input type="text" id="qa-search" placeholder="Tim cau hoi hoac SQL..." oninput="renderQA(filterQA())">
+            </div>
+          </div>
+          <div id="qa-table">
+            <div class="empty-state"><p>Dang tai...</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+<!-- ─── Add/Edit Modal ──────────────────────────────────────────────────── -->
+<div id="modal-ov" class="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="m-title">Them cau hoi moi</h3>
+      <button class="modal-close" onclick="closeModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+          <path d="M18 6L6 18M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+    <form id="m-form" onsubmit="handleSubmit(event)">
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Cau hoi</label>
+          <input class="form-control" id="f-q" placeholder="VD: Doanh thu Sata thang 3 nam 2026" required>
+        </div>
+        <div class="form-group">
+          <label>SQL</label>
+          <textarea class="form-control" id="f-sql" rows="6" placeholder="SELECT ..." required></textarea>
+        </div>
+        <div class="form-group">
+          <label>Bang</label>
+          <select class="form-control" id="f-table">
+            <option value="">Tat ca bang</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal()">Huy</button>
+        <button type="submit" class="btn btn-success" id="m-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+            <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+            <polyline points="17 21 17 13 7 13 7 21"/>
+            <polyline points="7 3 7 8 15 8"/>
+          </svg>
+          Luu
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ─── Delete Modal ────────────────────────────────────────────────────── -->
+<div id="del-ov" class="modal-overlay" onclick="if(event.target===this)closeDel()">
+  <div class="modal modal-delete">
+    <div class="modal-header">
+      <h3>Xac nhan xoa</h3>
+      <button class="modal-close" onclick="closeDel()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18">
+          <path d="M18 6L6 18M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+    <div class="modal-body" style="text-align:center">
+      <div class="modal-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="3 6 5 6 21 6"/>
+          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+          <line x1="10" y1="11" x2="10" y2="17"/>
+          <line x1="14" y1="11" x2="14" y2="17"/>
+        </svg>
+      </div>
+      <div class="modal-delete-text">
+        Ban co chac chan muon xoa cau hoi:<br>
+        <strong id="del-text"></strong>
+      </div>
+      <div class="modal-delete-warning">
+        Han dong nay khong the hoan tac!
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeDel()">Huy</button>
+      <button class="btn btn-danger" id="btn-del" onclick="confirmDel()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+          <polyline points="3 6 5 6 21 6"/>
+          <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+        </svg>
+        Xac nhan xoa
+      </button>
+    </div>
+  </div>
+</div>
+
+
+
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// ─── State ───────────────────────────────────────────────────────────────
+let allQA = [];
+let allTables = [];
+let editID = null;
+let deleteID = null;
+let testLoading = false;
+
+// ─── API ──────────────────────────────────────────────────────────────────
+async function api(url, opts = {}) {
+  const r = await fetch(url, {
+    headers: { 
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + (document.cookie.match(/access_token=([^;]+)/)?.[1] || ''),
+      ...opts.headers 
+    },
+    ...opts,
+  });
+  let data;
+  try {
+    data = await r.json();
+  } catch {
+    data = null;
+  }
+  if (!r.ok) {
+    const msg = (data && data.detail) ? data.detail : (data ? JSON.stringify(data) : r.statusText);
+    throw new Error(msg);
+  }
+  return data;
+}
+
+// ─── Load data ───────────────────────────────────────────────────────────
+async function loadAll() {
+  try {
+    const [qa, tbl] = await Promise.all([api('/teach/qa'), api('/tables')]);
+    allQA = qa.items || [];
+    allTables = tbl.tables || [];
+    renderStats();
+    renderQA(allQA);
+    document.getElementById('sidebar-total').textContent = allQA.length;
+  } catch(e) { showMsg('Tai that bai: ' + e.message, 'error'); }
+}
+
+// ─── Stats ────────────────────────────────────────────────────────────────
+function renderStats() {
+  const t = allQA.length;
+  const v = allQA.filter(q => q.verified).length;
+  const avg = t > 0 ? (allQA.reduce((s, q) => s + q.rating, 0) / t).toFixed(2) : '0.00';
+  const u = allQA.reduce((s, q) => s + q.usage_count, 0);
+  document.getElementById('s-total').textContent = t;
+  document.getElementById('s-verified').textContent = v;
+  document.getElementById('s-rating').textContent = avg;
+  document.getElementById('s-usage').textContent = u;
+}
+
+// ─── Render QA table ──────────────────────────────────────────────────────
+function filterQA() {
+  const q = document.getElementById('qa-search').value.toLowerCase();
+  return allQA.filter(i => i.question.toLowerCase().includes(q) || i.sql.toLowerCase().includes(q));
+}
+
+function renderQA(items) {
+  document.getElementById('qa-count').textContent = items.length;
+  const el = document.getElementById('qa-table');
+
+  if (!items.length) {
+    el.innerHTML = `
+      <div class="empty-state">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="48" height="48">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        </svg>
+        <h3>Chua co cau hoi nao</h3>
+        <p>Nhan "Them cau hoi" de bat dau</p>
+      </div>`;
+    return;
+  }
+
+  let h = `<table class="data-table">
+    <thead>
+      <tr>
+        <th style="width:40px">#</th>
+        <th>Cau hoi</th>
+        <th>SQL</th>
+        <th style="width:150px">Metadata</th>
+        <th style="width:100px">Bang</th>
+        <th style="width:60px">Diem</th>
+        <th style="width:70px">Su dung</th>
+        <th style="width:110px">Trang thai</th>
+        <th style="width:140px">Ngay tao</th>
+        <th style="width:100px" class="col-actions">Thao tac</th>
+      </tr>
+    </thead>
+    <tbody>`;
+
+  items.forEach((q, i) => {
+    const meta = q.metadata || {};
+    h += `<tr>
+      <td style="color:var(--text-muted);font-size:12px">${i + 1}</td>
+      <td class="q-cell">
+        <div class="q-text" title="${escAttr(q.question)}">${escHtml(q.question)}</div>
+        <div class="q-norm" title="${escAttr(q.question_norm || '')}">${escHtml((q.question_norm || '').slice(0, 40))}${((q.question_norm || '').length > 40 ? '...' : '')}</div>
+      </td>
+      <td class="sql-cell">
+        <div class="sql-text" title="${escAttr(q.sql)}">${escHtml(q.sql)}</div>
+      </td>
+      <td style="font-size:11px;color:var(--text-muted)">
+        <div><span class="badge badge-info">${escHtml(meta.intent || 'unknown')}</span></div>
+        <div style="margin-top:4px">${escHtml(meta.metric || 'unknown')}</div>
+        <div class="q-norm" title="${escAttr(meta.sql_pattern || '')}">${escHtml(meta.sql_pattern || '')}</div>
+      </td>
+      <td>${q.table_name ? `<span class="badge badge-info">${escHtml(q.table_name)}</span>` : '<span style="color:var(--text-muted)">-</span>'}</td>
+      <td><span class="badge badge-purple">${q.rating.toFixed(1)}</span></td>
+      <td style="color:var(--text-muted)">${q.usage_count}</td>
+      <td>${q.verified ? '<span class="badge badge-success">Xac nhan</span>' : '<span class="badge badge-warning">Chua xac nhan</span>'}</td>
+      <td style="color:var(--text-muted);font-size:11px;white-space:nowrap">${fmtDate(q.created_at)}</td>
+      <td>
+        <div style="display:flex;gap:4px;justify-content:flex-end">
+          <button class="btn btn-secondary btn-sm" onclick="openEdit('${escAttr(q.id)}')">Sua</button>
+          <button class="btn btn-danger btn-sm" onclick="openDel('${escAttr(q.id)}')">Xoa</button>
+        </div>
+      </td>
+    </tr>`;
+  });
+
+  h += '</tbody></table>';
+  el.innerHTML = h;
+}
+
+// ─── Modal: Add/Edit ─────────────────────────────────────────────────────
+async function openAdd() {
+  editID = null;
+  document.getElementById('m-title').textContent = 'Them cau hoi moi';
+  document.getElementById('f-q').value = '';
+  document.getElementById('f-sql').value = '';
+  await loadTables();
+  document.getElementById('modal-ov').classList.add('active');
+  document.getElementById('f-q').focus();
+}
+
+async function openEdit(id) {
+  const qa = allQA.find(q => q.id === id);
+  if (!qa) return;
+  editID = id;
+  document.getElementById('m-title').textContent = 'Sua cau hoi';
+  document.getElementById('f-q').value = qa.question;
+  document.getElementById('f-sql').value = qa.sql;
+  await loadTables();
+  if (qa.table_name) {
+    const sel = document.getElementById('f-table');
+    for (let i = 0; i < sel.options.length; i++) {
+      if (sel.options[i].value === qa.table_name) {
+        sel.selectedIndex = i;
+        break;
+      }
+    }
+  }
+  document.getElementById('modal-ov').classList.add('active');
+  document.getElementById('f-q').focus();
+}
+
+async function loadTables() {
+  try {
+    const res = await api('/tables');
+    const sel = document.getElementById('f-table');
+    sel.innerHTML = '<option value="">Tat ca bang</option>' +
+      (res.tables || []).map(t => `<option value="${escAttr(t.table_name || t.name)}">${escHtml(t.table_name || t.name)}</option>`).join('');
+  } catch (e) {
+    console.error('Load tables error:', e);
+  }
+}
+
+function closeModal() {
+  document.getElementById('modal-ov').classList.remove('active');
+  editID = null;
+}
+
+async function handleSubmit(e) {
+  e.preventDefault();
+  const btn = document.getElementById('m-btn');
+  const q = document.getElementById('f-q').value.trim();
+  const sql = document.getElementById('f-sql').value.trim();
+  const tbl = document.getElementById('f-table').value;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="loading-spinner"></span> Dang luu...';
+
+  try {
+    if (editID) {
+      const res = await api(`/teach/qa/${editID}`, { method: 'PUT', body: JSON.stringify({ question: q, sql, table_name: tbl }) });
+      if (res.success && res.item) {
+        const idx = allQA.findIndex(x => x.id === editID);
+        if (idx >= 0) allQA[idx] = res.item;
+      }
+      showMsg('Da cap nhat cau hoi thanh cong!', 'success');
+    } else {
+      const res = await api('/teach/qa', { method: 'POST', body: JSON.stringify({ question: q, sql, table_name: tbl }) });
+      if (res.success && res.item) {
+        allQA.unshift(res.item);
+        document.getElementById('sidebar-total').textContent = allQA.length;
+      }
+      showMsg('Da them cau hoi thanh cong!', 'success');
+    }
+    closeModal();
+    renderStats();
+    renderQA(filterQA());
+  } catch (e) {
+    let msg = e.message || String(e);
+    try {
+      const parsed = typeof e.message === 'string' ? JSON.parse(e.message) : null;
+      if (parsed && parsed.detail) msg = parsed.detail;
+    } catch {}
+    showMsg('Loi: ' + msg, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+      <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+      <polyline points="17 21 17 13 7 13 7 21"/>
+      <polyline points="7 3 7 8 15 8"/>
+    </svg> Luu`;
+  }
+}
+
+// ─── Modal: Delete ───────────────────────────────────────────────────────
+function openDel(id) {
+  const qa = allQA.find(q => q.id === id);
+  if (!qa) return;
+  deleteID = id;
+  document.getElementById('del-text').textContent = '"' + qa.question + '"';
+  document.getElementById('del-ov').classList.add('active');
+}
+
+function closeDel() {
+  document.getElementById('del-ov').classList.remove('active');
+  deleteID = null;
+}
+
+async function confirmDel() {
+  if (!deleteID) return;
+  const btn = document.getElementById('btn-del');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="loading-spinner"></span> Dang xoa...';
+  const delIdx = allQA.findIndex(x => x.id === deleteID);
+
+  try {
+    await api(`/teach/qa/${deleteID}`, { method: 'DELETE' });
+    if (delIdx >= 0) allQA.splice(delIdx, 1);
+    showMsg('Da xoa cau hoi thanh cong!', 'success');
+    closeDel();
+    renderStats();
+    renderQA(filterQA());
+    document.getElementById('sidebar-total').textContent = allQA.length;
+  } catch (e) {
+    let msg = e.message || String(e);
+    try {
+      JSON.parse(e.message);
+    } catch {
+    }
+    showMsg('Loi: ' + msg, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14">
+      <polyline points="3 6 5 6 21 6"/>
+      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+    </svg> Xac nhan xoa`;
+  }
+}
+
+// ─── Test Retrieval ─────────────────────────────────────────────────────
+async function runTest() {
+  const question = document.getElementById('test-q').value.trim();
+  if (!question) return;
+
+  const area = document.getElementById('test-results');
+  const btn = document.getElementById('btn-test');
+
+  testLoading = true;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="loading-spinner"></span> Dang tim...';
+  area.innerHTML = `<div style="text-align:center;padding:20px;color:var(--text-muted)">Dang tim top 5 cau hoi tuong tu...</div>`;
+
+  try {
+    const res = await api('/teach/retrieve', {
+      method: 'POST',
+      body: JSON.stringify({ question }),
+    });
+
+    const cands = res.candidates || [];
+
+    if (cands.length === 0) {
+      area.innerHTML = `<div style="text-align:center;padding:24px;color:var(--text-muted);font-size:14px">
+        Khong tim thay cau hoi nao tuong tu
+      </div>`;
+      return;
+    }
+
+    let html = `<div style="display:flex;flex-direction:column;gap:12px">`;
+    cands.forEach((c, i) => {
+      const bd = c.score_breakdown || {};
+      const meta = c.metadata || {};
+      const isFirst = i === 0;
+      html += `<div style="
+        border: 1px solid ${isFirst ? 'var(--primary)' : 'var(--border)'};
+        border-radius: 8px;
+        padding: 12px 14px;
+        background: ${isFirst ? '#eff6ff' : 'var(--surface)'};
+      ">
+        <div style="display:flex;align-items:flex-start;gap:10px;margin-bottom:8px">
+          <div style="
+            width:24px;height:24px;border-radius:50%;
+            background: ${i===0?'#f59e0b':i===1?'#6b7280':i===2?'#92400e':'var(--primary)'};
+            color:#fff;display:flex;align-items:center;justify-content:center;
+            font-size:12px;font-weight:700;flex-shrink:0;
+          ">${i+1}</div>
+          <div style="flex:1">
+            <div style="font-weight:500;font-size:13px;margin-bottom:4px">${escHtml(c.question)}</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;font-size:11px;color:var(--text-muted)">
+              <span style="font-weight:700">Final:</span><span>${(c.final_score * 100).toFixed(1)}%</span>
+              <span style="font-weight:700">Hybrid:</span><span>${(c.hybrid_score * 100).toFixed(1)}%</span>
+              ${bd.cross_encoder_score != null ? `<span style="font-weight:700">Cross:</span><span>${(bd.cross_encoder_score * 100).toFixed(1)}%</span>` : ''}
+              ${bd.bi_encoder_score != null ? `<span style="font-weight:700">BiEnc:</span><span>${(bd.bi_encoder_score * 100).toFixed(1)}%</span>` : ''}
+              ${bd.bm25_score != null ? `<span style="font-weight:700">BM25:</span><span>${(bd.bm25_score * 100).toFixed(1)}%</span>` : ''}
+              <span style="font-weight:700">Fuzzy:</span><span>${(c.fuzzy_score * 100).toFixed(1)}%</span>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;font-size:11px;color:var(--text-muted);margin-top:3px">
+              <span style="font-weight:700">Intent:</span><span>${escHtml(meta.intent || 'unknown')}</span>
+              <span style="font-weight:700">Metric:</span><span>${escHtml(meta.metric || 'unknown')}</span>
+              <span style="font-weight:700">Time:</span><span>${escHtml(meta.time_grain || 'none')}</span>
+              <span style="font-weight:700">Pattern:</span><span>${escHtml(meta.sql_pattern || 'unknown')}</span>
+            </div>
+          </div>
+        </div>
+        <div style="
+          font-family:'Courier New',monospace;font-size:11px;
+          background:var(--bg);padding:6px 10px;border-radius:6px;
+          white-space:pre-wrap;word-break:break-all;max-height:60px;overflow:hidden;
+          color:var(--text-muted);
+        ">${escHtml(c.sql)}</div>
+      </div>`;
+    });
+    html += '</div>';
+    area.innerHTML = html;
+
+  } catch (e) {
+    area.innerHTML = `<div class="alert alert-error" style="margin-top:8px">Loi: ${escHtml(e.message)}</div>`;
+  } finally {
+    testLoading = false;
+    btn.disabled = false;
+    btn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><polygon points="5 3 19 12 5 21 5 3"/></svg> Tim top 5`;
+  }
+}
+
+// ─── Utils ───────────────────────────────────────────────────────────────
+function showMsg(text, type = 'info') {
+  const el = document.getElementById('msg-area');
+  const icon = type === 'success'
+    ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>'
+    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
+  el.innerHTML = `<div class="alert alert-${type}">${icon}${escHtml(text)}</div>`;
+  setTimeout(() => { el.innerHTML = ''; }, 4000);
+}
+
+function escHtml(s) { if (s == null) return ''; return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function escAttr(s) { if (s == null) return ''; return String(s).replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+function fmtDate(s) { try { return new Date(s).toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch { return s; } }
+
+// ─── Init ───────────────────────────────────────────────────────────────
+loadAll();
+</script>
+{% endblock %}

@@ -1,0 +1,58 @@
+# Environment
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environments
+.venv/
+.venv2/
+venv/
+ENV/
+env/
+node_modules/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Local data, SQLite DBs, uploaded files, generated analysis
+memory/
+data/
+uploads/
+analysis/
+*.db
+*.sqlite
+*.sqlite3
+*.jsonl
+
+# Logs
+*.log
+
+# Local deployment/admin helper scripts with machine-specific settings
+deploy_sftp.py
+fix_server.py
+restart_server.py
+check_logs.py
+
+# OS
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# Temporary scripts
+# scripts/*.bat   # Uncomment if you want to exclude .bat files
